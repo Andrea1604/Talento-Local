@@ -1,0 +1,55 @@
+<div id="profile-container" class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <h2 style="color: var(--brand-blue)">Mi Perfil</h2>
+  </div>
+  
+  <form id="form-profile">
+    <div class="form-group">
+      <label>Nombre</label>
+      <input type="text" id="prof-nombre" disabled>
+    </div>
+    <div class="form-group">
+      <label>Correo Electrónico</label>
+      <input type="email" id="prof-correo" disabled>
+    </div>
+    <div class="form-group">
+      <label>Rol</label>
+      <input type="text" id="prof-rol" disabled>
+    </div>
+
+    <!-- Campos Editables Estudiante -->
+    <div id="prof-fields-estudiante" class="hidden">
+      <div class="form-group">
+        <label>Universidad</label>
+        <select id="prof-universidad">
+          <option value="UABC (Otay)">UABC (Otay)</option>
+          <option value="UABC (Valle de las Palmas)">UABC (Valle de las Palmas)</option>
+          <option value="Otra">Otra</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Área de Especialidad</label>
+        <select id="prof-especialidad">
+          <option value="Desarrollo Web">Desarrollo Web</option>
+          <option value="Marketing Digital">Marketing Digital</option>
+          <option value="Diseño Gráfico">Diseño Gráfico</option>
+          <option value="Contabilidad">Contabilidad</option>
+          <option value="Leyes">Leyes / Legal</option>
+          <option value="Administración">Administración e Inventarios</option>
+          <option value="Análisis de Datos">Análisis de Datos</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Campos Editables Negocio -->
+    <div id="prof-fields-negocio" class="hidden">
+      <div class="form-group">
+        <label>RFC del Negocio</label>
+        <input type="text" id="prof-rfc">
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary mt-1">Guardar Cambios</button>
+  </form>
+</div>

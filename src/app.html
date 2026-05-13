@@ -1,0 +1,410 @@
+<script>
+  // Estado global
+  const AppState = {
+    user: null,
+    correo: null,
+    isRegistered: false
+  };
+
+  // Enrutador simple
+  function navigateTo(viewId) {
+    const container = document.getElementById('app-container');
+    const template = document.getElementById(`tpl-${viewId}`);
+    
+    if (template) {
+      container.innerHTML = template.innerHTML;
+      
+      // Ejecutar inicializadores específicos por vista
+      if (viewId === 'feed') initFeedView();
+      if (viewId === 'register') initRegisterView();
+      if (viewId === 'admin') initAdminView();
+      if (viewId === 'profile') initProfileView();
+      if (viewId === 'login') {
+        document.getElementById('login-step-1').classList.remove('hidden');
+        document.getElementById('login-step-2').classList.add('hidden');
+      }
+      
+    } else {
+      container.innerHTML = `<div class="card"><h2 class="text-center">Vista en construcción</h2></div>`;
+    }
+  }
+
+  // Inicialización principal
+  document.addEventListener('DOMContentLoaded', () => {
+    const token = localStorage.getItem('talento_token');
+    
+    if (!token) {
+      navigateTo('login');
+      return;
+    }
+
+    // Verificar sesión con el token guardado
+    google.script.run
+      .withSuccessHandler(handleSessionResponse)
+      .withFailureHandler(err => alert("Error al verificar sesión: " + err.message))
+      .getCurrentSession(token);
+  });
+
+  function handleSessionResponse(res) {
+    const navbar = document.getElementById('navbar');
+    
+    if (!res.success) {
+      localStorage.removeItem('talento_token');
+      navigateTo('login');
+      return;
+    }
+
+    AppState.correo = res.correo;
+
+    if (!res.isRegistered) {
+      // Token válido pero usuario no registrado
+      AppState.isRegistered = false;
+      navigateTo('register');
+    } else {
+      // Usuario registrado
+      AppState.user = res.user;
+      AppState.isRegistered = true;
+      navbar.style.display = 'flex';
+      renderNavbar();
+      
+      // Redirigir según rol
+      if (res.user.Rol === 'Admin') navigateTo('admin');
+      else navigateTo('feed');
+    }
+  }
+
+  // Flujo de Login con PIN
+  function requestPIN() {
+    const email = document.getElementById('login-email').value;
+    if (!email) return alert("Ingresa un correo electrónico");
+    
+    const btn = document.getElementById('btn-request-pin');
+    btn.disabled = true;
+    btn.innerText = "Enviando...";
+    
+    google.script.run
+      .withSuccessHandler((res) => {
+        btn.disabled = false;
+        btn.innerText = "Enviar Código";
+        if (res.success) {
+          AppState.correo = email;
+          document.getElementById('login-step-1').classList.add('hidden');
+          document.getElementById('login-step-2').classList.remove('hidden');
+        } else {
+          alert(res.message);
+        }
+      })
+      .solicitarAcceso(email);
+  }
+
+  function verifyPIN() {
+    const pin = document.getElementById('login-pin').value;
+    if (!pin) return alert("Ingresa el código PIN");
+    
+    const btn = document.getElementById('btn-verify-pin');
+    btn.disabled = true;
+    btn.innerText = "Verificando...";
+    
+    google.script.run
+      .withSuccessHandler((res) => {
+        btn.disabled = false;
+        btn.innerText = "Verificar y Entrar";
+        if (res.success) {
+          localStorage.setItem('talento_token', res.token);
+          handleSessionResponse(res);
+        } else {
+          alert(res.message);
+        }
+      })
+      .verificarPIN(AppState.correo, pin);
+  }
+
+  function resetLogin() {
+    AppState.correo = null;
+    document.getElementById('login-email').value = '';
+    document.getElementById('login-pin').value = '';
+    document.getElementById('login-step-1').classList.remove('hidden');
+    document.getElementById('login-step-2').classList.add('hidden');
+  }
+
+  function renderNavbar() {
+    const navLinks = document.getElementById('nav-links');
+    if (!AppState.user) return;
+    
+    let linksHtml = '';
+    if (AppState.user.Rol === 'Estudiante') {
+      linksHtml = `<a href="javascript:void(0)" onclick="navigateTo('feed')">Proyectos</a>`;
+    } else if (AppState.user.Rol === 'Negocio') {
+      linksHtml = `<a href="javascript:void(0)" onclick="navigateTo('feed')">Mis Proyectos</a>`;
+    } else if (AppState.user.Rol === 'Admin') {
+      linksHtml = `<a href="javascript:void(0)" onclick="navigateTo('admin')">Dashboard</a>`;
+    }
+    
+    linksHtml += `<a href="javascript:void(0)" onclick="navigateTo('profile')">Perfil (${AppState.user.Nombre})</a>`;
+    linksHtml += `<a href="javascript:void(0)" onclick="localStorage.removeItem('talento_token'); location.reload();" style="color:var(--brand-orange)">Salir</a>`;
+    navLinks.innerHTML = linksHtml;
+  }
+
+  // --- Controladores de Vistas --- //
+
+  function initRegisterView() {
+    const form = document.getElementById('form-register');
+    if(!form) return;
+    
+    const rolSelect = document.getElementById('reg-rol');
+    rolSelect.addEventListener('change', (e) => {
+      document.getElementById('fields-estudiante').classList.toggle('hidden', e.target.value !== 'Estudiante');
+      document.getElementById('fields-negocio').classList.toggle('hidden', e.target.value !== 'Negocio');
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const btnSubmit = form.querySelector('button[type="submit"]');
+      btnSubmit.disabled = true;
+      btnSubmit.innerText = 'Registrando...';
+
+      const data = {
+        nombre: document.getElementById('reg-nombre').value,
+        rol: document.getElementById('reg-rol').value,
+        universidad: document.getElementById('reg-universidad').value,
+        especialidad: document.getElementById('reg-especialidad').value,
+        rfc: document.getElementById('reg-rfc').value
+      };
+
+      const tyc = document.getElementById('reg-tyc').checked;
+      if(!tyc) {
+        alert("Debes aceptar los Términos y Condiciones.");
+        btnSubmit.disabled = false;
+        btnSubmit.innerText = 'Crear cuenta';
+        return;
+      }
+
+      const token = localStorage.getItem('talento_token');
+      google.script.run
+        .withSuccessHandler((res) => {
+          if(res.success) {
+            alert("Registro exitoso. Bienvenido a Talento Local.");
+            location.reload(); 
+          } else {
+            alert(res.message);
+            btnSubmit.disabled = false;
+            btnSubmit.innerText = 'Crear cuenta';
+          }
+        })
+        .registrarUsuario(token, data);
+    });
+  }
+
+  function initFeedView() {
+    const container = document.getElementById('feed-list');
+    container.innerHTML = '<p class="text-center">Cargando proyectos...</p>';
+    const token = localStorage.getItem('talento_token');
+
+    if (AppState.user.Rol === 'Negocio') {
+      document.getElementById('feed-actions').innerHTML = `
+        <button class="btn btn-primary mb-1" onclick="document.getElementById('modal-create-project').classList.remove('hidden')">
+          + Publicar Nuevo Proyecto
+        </button>
+        <div id="modal-create-project" class="card hidden">
+          <h3>Publicar Proyecto</h3>
+          <form id="form-create-project">
+            <div class="form-group">
+              <label>Título</label>
+              <input type="text" id="proj-titulo" required>
+            </div>
+            <div class="form-group">
+              <label>Descripción y entregables</label>
+              <textarea id="proj-desc" rows="3" required></textarea>
+            </div>
+            <div class="form-group">
+              <label>Categoría</label>
+              <select id="proj-cat" required>
+                <option value="Desarrollo Web">Desarrollo Web</option>
+                <option value="Marketing Digital">Marketing Digital</option>
+                <option value="Diseño Gráfico">Diseño Gráfico</option>
+                <option value="Análisis de Datos">Análisis de Datos</option>
+                <option value="Contabilidad">Contabilidad</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Compensación</label>
+              <select id="proj-comp" required>
+                <option value="Híbrido (Pago + Prácticas)">Híbrido (Pago + Prácticas)</option>
+                <option value="Solo Pago">Solo Pago</option>
+                <option value="Solo Prácticas Profesionales">Solo Prácticas Profesionales</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-secondary">Publicar</button>
+            <button type="button" class="btn btn-outline mt-1" onclick="document.getElementById('modal-create-project').classList.add('hidden')">Cancelar</button>
+          </form>
+        </div>
+      `;
+      
+      const form = document.getElementById('form-create-project');
+      if(form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const btn = form.querySelector('button[type="submit"]');
+          btn.disabled = true;
+          
+          const data = {
+            titulo: document.getElementById('proj-titulo').value,
+            descripcion: document.getElementById('proj-desc').value,
+            categoria: document.getElementById('proj-cat').value,
+            compensacion: document.getElementById('proj-comp').value
+          };
+          
+          google.script.run
+            .withSuccessHandler((res) => {
+              if(res.success) {
+                alert("Proyecto publicado");
+                initFeedView(); 
+              } else {
+                alert(res.message);
+                btn.disabled = false;
+              }
+            })
+            .crearProyecto(token, data);
+        });
+      }
+    }
+
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (!res.success) {
+          container.innerHTML = `<p class="text-center">${res.message}</p>`;
+          return;
+        }
+        renderProyectos(res.data, container);
+      })
+      .obtenerProyectos(token);
+  }
+
+  function renderProyectos(proyectos, container) {
+    if (proyectos.length === 0) {
+      container.innerHTML = '<p class="text-center">No hay proyectos disponibles en este momento.</p>';
+      return;
+    }
+
+    let html = '';
+    proyectos.forEach(p => {
+      html += `
+        <div class="card">
+          <h3>${p.Titulo}</h3>
+          <span class="tag">${p.Categoria}</span>
+          <span class="tag" style="background:var(--gray-light)">${p.Compensacion}</span>
+          <p class="mt-1">${p.Descripcion}</p>
+      `;
+
+      if (AppState.user.Rol === 'Estudiante') {
+        if (p.MiPostulacion) {
+          html += `<button class="btn btn-outline mt-1" disabled>Ya postulado (${p.MiPostulacion})</button>`;
+        } else {
+          html += `<button class="btn btn-primary mt-1" onclick="postularse('${p.ID}')">Postularme</button>`;
+        }
+      } else if (AppState.user.Rol === 'Negocio') {
+        html += `<p class="mt-1"><strong>Estado:</strong> ${p.Estatus}</p>`;
+      }
+
+      html += `</div>`;
+    });
+    
+    container.innerHTML = html;
+  }
+
+  function postularse(idProyecto) {
+    if(!confirm("¿Estás seguro de postularte a este proyecto? El negocio verá tu perfil.")) return;
+    const token = localStorage.getItem('talento_token');
+    google.script.run
+      .withSuccessHandler((res) => {
+        alert(res.message);
+        if(res.success) initFeedView();
+      })
+      .postularseAProyecto(token, idProyecto);
+  }
+
+  function initProfileView() {
+    if(!AppState.user) return;
+    
+    document.getElementById('prof-nombre').value = AppState.user.Nombre;
+    document.getElementById('prof-correo').value = AppState.user.Correo;
+    document.getElementById('prof-rol').value = AppState.user.Rol;
+    
+    if(AppState.user.Rol === 'Estudiante') {
+      document.getElementById('prof-fields-estudiante').classList.remove('hidden');
+      document.getElementById('prof-universidad').value = AppState.user.Universidad || 'UABC (Otay)';
+      document.getElementById('prof-especialidad').value = AppState.user.Especialidad || 'Desarrollo Web';
+    } else if(AppState.user.Rol === 'Negocio') {
+      document.getElementById('prof-fields-negocio').classList.remove('hidden');
+      document.getElementById('prof-rfc').value = AppState.user.RFC || '';
+    }
+    
+    const form = document.getElementById('form-profile');
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      btn.innerText = 'Guardando...';
+      
+      const data = {};
+      if(AppState.user.Rol === 'Estudiante') {
+        data.universidad = document.getElementById('prof-universidad').value;
+        data.especialidad = document.getElementById('prof-especialidad').value;
+      } else if(AppState.user.Rol === 'Negocio') {
+        data.rfc = document.getElementById('prof-rfc').value;
+      }
+      
+      const token = localStorage.getItem('talento_token');
+      google.script.run
+        .withSuccessHandler((res) => {
+          alert(res.message);
+          btn.disabled = false;
+          btn.innerText = 'Guardar Cambios';
+          if(res.success) location.reload(); 
+        })
+        .actualizarPerfil(token, data);
+    };
+  }
+
+  function initAdminView() {
+    const token = localStorage.getItem('talento_token');
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (!res.success) {
+          document.getElementById('admin-user-list').innerHTML = `<p>${res.message}</p>`;
+          return;
+        }
+        
+        const users = res.data;
+        document.getElementById('admin-stat-users').innerText = users.length;
+        
+        let html = '<table style="width: 100%; text-align: left; border-collapse: collapse; margin-top: 1rem;">';
+        html += '<tr style="border-bottom: 2px solid var(--gray-light);"><th>Nombre</th><th>Rol</th><th>Estatus</th><th>Reportes</th></tr>';
+        
+        users.forEach(u => {
+          html += `
+            <tr style="border-bottom: 1px solid var(--gray-light);">
+              <td style="padding: 0.5rem 0;">${u.Nombre}</td>
+              <td style="padding: 0.5rem 0;">${u.Rol}</td>
+              <td style="padding: 0.5rem 0;">${u.Estatus}</td>
+              <td style="padding: 0.5rem 0; color: var(--brand-orange); font-weight: bold;">${u.Reportes}</td>
+            </tr>
+          `;
+        });
+        html += '</table>';
+        
+        document.getElementById('admin-user-list').innerHTML = html;
+      })
+      .obtenerUsuariosAdmin(token);
+      
+    google.script.run
+      .withSuccessHandler((res) => {
+        if(res.success) {
+           document.getElementById('admin-stat-projects').innerText = res.data.length;
+        }
+      })
+      .obtenerProyectos(token);
+  }
+
+</script>

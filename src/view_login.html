@@ -1,0 +1,21 @@
+<div class="card text-center" id="login-container">
+  <h1 style="color: var(--brand-blue)">Talento Local</h1>
+  <p class="mb-1">Tu conocimiento, su crecimiento.</p>
+  
+  <div id="login-step-1">
+    <p>Ingresa tu correo para acceder o registrarte.</p>
+    <div class="form-group mt-1">
+      <input type="email" id="login-email" placeholder="correo@ejemplo.com" required>
+    </div>
+    <button class="btn btn-primary" onclick="requestPIN()" id="btn-request-pin">Enviar Código</button>
+  </div>
+
+  <div id="login-step-2" class="hidden">
+    <p>Hemos enviado un código de 6 dígitos a tu correo.</p>
+    <div class="form-group mt-1">
+      <input type="text" id="login-pin" placeholder="123456" maxlength="6" style="text-align: center; font-size: 1.5rem; letter-spacing: 0.5rem;" required>
+    </div>
+    <button class="btn btn-secondary" onclick="verifyPIN()" id="btn-verify-pin">Verificar y Entrar</button>
+    <p class="mt-1"><a href="javascript:void(0)" onclick="resetLogin()">Usar otro correo</a></p>
+  </div>
+</div>

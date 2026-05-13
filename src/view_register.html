@@ -1,0 +1,63 @@
+<div class="card" id="register-container">
+  <div class="text-center mb-1">
+    <h2 style="color: var(--brand-orange)">Completa tu perfil</h2>
+    <p>Hemos detectado tu correo de Google. Por favor, selecciona tu rol para unirte.</p>
+  </div>
+  
+  <form id="form-register">
+    <div class="form-group">
+      <label>Quiero usar la plataforma como:</label>
+      <select id="reg-rol" required>
+        <option value="Estudiante">Estudiante / Prestador de servicio</option>
+        <option value="Negocio">Negocio Local</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Nombre Completo / Nombre del Negocio</label>
+      <input type="text" id="reg-nombre" placeholder="Ej. Juan Pérez o Taquería El Paisa" required>
+    </div>
+
+    <!-- Campos específicos para Estudiantes -->
+    <div id="fields-estudiante">
+      <div class="form-group">
+        <label>Universidad</label>
+        <select id="reg-universidad">
+          <option value="UABC (Otay)">UABC (Otay)</option>
+          <option value="UABC (Valle de las Palmas)">UABC (Valle de las Palmas)</option>
+          <option value="Otra">Otra</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Área de Especialidad</label>
+        <select id="reg-especialidad">
+          <option value="Desarrollo Web">Desarrollo Web</option>
+          <option value="Marketing Digital">Marketing Digital</option>
+          <option value="Diseño Gráfico">Diseño Gráfico</option>
+          <option value="Contabilidad">Contabilidad</option>
+          <option value="Leyes">Leyes / Legal</option>
+          <option value="Administración">Administración e Inventarios</option>
+          <option value="Análisis de Datos">Análisis de Datos</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Campos específicos para Negocios -->
+    <div id="fields-negocio" class="hidden">
+      <div class="form-group">
+        <label>RFC del Negocio (Opcional MVP)</label>
+        <input type="text" id="reg-rfc" placeholder="ABCD123456EFG">
+      </div>
+    </div>
+
+    <div class="form-group" style="display: flex; align-items: start; gap: 0.5rem; margin-top: 1.5rem;">
+      <input type="checkbox" id="reg-tyc" style="width: auto; margin-top: 0.2rem;">
+      <label for="reg-tyc" style="font-size: 0.8rem; color: var(--gray);">
+        Acepto los Términos y Condiciones. Entiendo que los proyectos desarrollados pueden ser usados en portafolios, siempre protegiendo la información confidencial del negocio.
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-primary mt-1">Crear cuenta</button>
+  </form>
+</div>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Talento Local</title>
+  <!-- Fuente corporativa -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <?!= include('styles'); ?>
+</head>
+<body>
+
+  <!-- Barra de navegación superior -->
+  <header class="navbar" id="navbar" style="display: none;">
+    <div class="logo">
+      <?!= include('logo'); ?>
+      <span class="logo-text">Talento Local</span>
+    </div>
+    <div class="nav-links" id="nav-links">
+      <!-- Se llenará dinámicamente según el rol -->
+    </div>
+  </header>
+
+  <!-- Contenedor principal de la SPA -->
+  <main id="app-container">
+    <div class="loader">Cargando Talento Local...</div>
+  </main>
+
+  <?!= include('app'); ?>
+  
+  <!-- Inyección de Vistas -->
+  <template id="tpl-login"><?!= include('view_login'); ?></template>
+  <template id="tpl-register"><?!= include('view_register'); ?></template>
+  <template id="tpl-feed"><?!= include('view_feed'); ?></template>
+  <template id="tpl-admin"><?!= include('view_admin_dashboard'); ?></template>
+  <template id="tpl-profile"><?!= include('view_profile'); ?></template>
+
+</body>
+</html>
